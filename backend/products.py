@@ -36,11 +36,18 @@ def list_products():
     title = request.args.get('title')
     if title:
         q = q.filter(Product.title.ilike(f"%{title}%"))
-    # pagination optional
+    
+    # pagination
     page = int(request.args.get('page', 1))
     per_page = int(request.args.get('per_page', 100))
-    items = q.order_by(Product.id).limit(per_page).offset((page-1)*per_page).all()
-    return jsonify({"products": [p.to_dict() for p in items]})
+
+    total_count = q.count()  # <-- total number of matching products
+
+    items = q.order_by(Product.id).limit(per_page).offset((page - 1) * per_page).all()
+    return jsonify({
+        "products": [p.to_dict() for p in items],
+        "total": total_count  # <-- send total for frontend pagination
+    })
 
 # Get single product
 @bp.route('/products/<int:p_id>', methods=['GET'])

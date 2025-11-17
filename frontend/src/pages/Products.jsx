@@ -11,19 +11,35 @@ export default function Products() {
   const [editTitle, setEditTitle] = useState("");
   const [editPrice, setEditPrice] = useState("");
 
-  // Load all products
+  const [page, setPage] = useState(1);
+  const [perPage] = useState(5);
+  const [totalProducts, setTotalProducts] = useState(0);
+
+  // Load products with pagination
   const load = async () => {
-    const res = await API.get("/api/products");
-    setProducts(res.data.products);
+    try {
+      const res = await API.get(`/api/products?page=${page}&per_page=${perPage}`);
+      setProducts(res.data.products);
+      setTotalProducts(res.data.total || res.data.products.length);
+    } catch (err) {
+      console.error(err);
+      alert("Failed to load products");
+    }
   };
 
-  // Load products filtered by search
+  // Load filtered products with pagination
   const loadFiltered = async () => {
-    const res = await API.get(`/api/products?title=${search}`);
-    setProducts(res.data.products);
+    try {
+      const res = await API.get(`/api/products?title=${search}&page=${page}&per_page=${perPage}`);
+      setProducts(res.data.products);
+      setTotalProducts(res.data.total || res.data.products.length);
+    } catch (err) {
+      console.error(err);
+      alert("Failed to load products");
+    }
   };
 
-  // Create product
+  // Create new product
   const create = async () => {
     if (!title || !price) return alert("Title and price are required");
     await API.post("/api/products", {
@@ -49,7 +65,7 @@ export default function Products() {
     setEditPrice(p.price);
   };
 
-  // Save updated product
+  // Save edited product
   const saveEdit = async (id) => {
     await API.put(`/api/products/${id}`, {
       title: editTitle,
@@ -59,14 +75,14 @@ export default function Products() {
     load();
   };
 
-  // Cancel edit
-  const cancelEdit = () => {
-    setEditingId(null);
-  };
+  const cancelEdit = () => setEditingId(null);
 
+  // Load products when component mounts or page changes
   useEffect(() => {
     load();
-  }, []);
+  }, [page]);
+
+  const totalPages = Math.ceil(totalProducts / perPage);
 
   return (
     <div style={{ padding: "20px" }}>
@@ -79,8 +95,8 @@ export default function Products() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <button onClick={loadFiltered} style={{ marginLeft: "10px" }}>Search</button>
-        <button onClick={load} style={{ marginLeft: "5px" }}>Reset</button>
+        <button onClick={() => { setPage(1); loadFiltered(); }} style={{ marginLeft: "10px" }}>Search</button>
+        <button onClick={() => { setPage(1); load(); }} style={{ marginLeft: "5px" }}>Reset</button>
       </div>
 
       {/* Create Product */}
@@ -125,6 +141,25 @@ export default function Products() {
           )}
         </div>
       ))}
+
+      {/* Pagination */}
+      <div style={{ marginTop: "20px" }}>
+        <button
+          onClick={() => setPage(page - 1)}
+          disabled={page === 1}
+          style={{ marginRight: "10px" }}
+        >
+          Prev
+        </button>
+        <span>Page {page} of {totalPages}</span>
+        <button
+          onClick={() => setPage(page + 1)}
+          disabled={page >= totalPages}
+          style={{ marginLeft: "10px" }}
+        >
+          Next
+        </button>
+      </div>
     </div>
   );
 }
